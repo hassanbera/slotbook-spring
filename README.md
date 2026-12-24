@@ -74,7 +74,7 @@ Controller → Service → Repository → JPA → PostgreSQL. Controller veritab
 
 ## API
 
-Başarılı yanıtlar `{"data": ...}`; iş kuralı hataları `{"error": "..."}` biçimindedir. Geçersiz girdi 400, eksik kayıt 404, çakışma 409 döndürür. Framework seviyesindeki bozuk istekler standart HTTP hata yanıtı kullanabilir.
+Başarılı yanıtlar `{"data": ...}`; iş kuralı hataları `{"error": "..."}` biçimindedir. Geçersiz girdi 400, eksik kayıt 404, çakışma 409 döndürür. Bozuk JSON, eksik sorgu parametresi ve desteklenmeyen yöntem de aynı biçimde 4xx döner.
 
 | Yöntem | Yol |
 | --- | --- |
@@ -98,6 +98,8 @@ npm test
 
 Test scripti kendi rastgele isimli veritabanını oluşturur, backend'i derler, ayrı bir portta başlatır ve HTTP testlerini çalıştırır. Sonunda yalnızca kendi oluşturduğu test veritabanını kaldırır. Geliştirme kayıtlarına dokunmaz. Docker çalışıyor olmalıdır. Sunucu çıktısı `test-results/server.log` dosyasına yazılır.
 
+Testler; bitişik ve çakışan saatleri, on eşzamanlı çakışan rezervasyondan yalnız birinin kabulünü, aynı sürümden gelen iki düzenlemeden birinin reddini, karşılıklı çalışan değişiminde kilitlenme olmamasını, iptalin saati serbest bırakmasını, tamamlanan ya da iptal edilen kaydın değiştirilememesini, ofsetli saatin doğru ana çevrilmesini ve ofsetsiz saatin reddini kapsar. Aynı adımlar her push ve pull request'te `.github/workflows/ci.yml` ile çalışır.
+
 Üretim derlemeleri:
 
 ```sh
@@ -114,8 +116,8 @@ npm run build
 
 `DB_URL` (varsayılan `jdbc:postgresql://localhost:55507/slotbook`), `DB_USER`, `DB_PASSWORD`, `PORT`, `HOST`. Yerel Compose hesabı `app`, parolası `local-development-only` değeridir; bunlar sadece yerel geliştirme içindir. Dağıtımda environment secret kullan.
 
-Saatler API içinde UTC, arayüzde cihazın yerel saat dilimi ile gösterilir. Görüşme süresi en fazla 12 saattir; listeleme aralığı 31 günü aşamaz. Çakışma kuralı [başlangıç, bitiş) aralığıdır: biri biterken diğeri başlayabilir. Çakışma koruması yalnızca SCHEDULED randevular içindir.
+API zaman damgalarında `Z` ya da UTC ofseti zorunludur; ofsetsiz değer 400 döner. Randevular `timestamptz` sütunlarında an olarak tutulur ve JDBC oturumu UTC'ye sabitlenir (`hibernate.jdbc.time_zone=UTC`), böylece veritabanı sunucusunun saat dilimi saklanan anı etkilemez. Arayüz saatleri cihazın yerel saat dilimiyle gösterir. Görüşme süresi en fazla 12 saattir; listeleme aralığı 31 günü aşamaz.
+
+Çakışma kuralı [başlangıç, bitiş) aralığıdır: biri biterken diğeri başlayabilir. Kural yalnızca SCHEDULED randevular içindir; iptal edilen ya da tamamlanan kayıt saati serbest bırakır. Kuralı veritabanındaki `no_overlap` GiST exclusion constraint'i uygular; API ihlali 409 olarak bildirir. Oluşturma ve düzenleme, ilgili çalışan satırlarını kimlik sırasıyla kilitleyen bir transaction içinde çalışır; böylece aynı çalışana gelen eşzamanlı yazmalar sıraya girer ve iki randevunun çalışanları karşılıklı değiştirilirken kilitlenme oluşmaz. Düzenleme ve durum istekleri kaydın `version` değerini gönderir; eski sürüm 409 döner.
 
 Bu sürüm tek çalışma alanlıdır; giriş ve kullanıcı bazında yetkilendirme içermez. API ve geliştirme arayüzü varsayılan olarak localhost üzerinde dinler. Üretim için kimlik doğrulama ve yetkilendirme ekle, Angular `frontend/dist/browser` çıktısını statik sun, aynı origin altındaki `/api` isteklerini backend'e yönlendir. Backend'in ağ dinleme adresini dağıtım ortamında açıkça yapılandır.
-
-CI örneği [docs/ci.yml](docs/ci.yml) içinde bulunur. GitHub Actions workflow yazma yetkili bir oturumda `.github/workflows/ci.yml` yoluna taşıyarak etkinleştirilebilir.

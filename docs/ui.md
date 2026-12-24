@@ -7,10 +7,9 @@ Angular Material kullanılır. Mavi ve gri tonlar, üst gezinme ve geniş haftal
 src/theme.scss içindeki mat.theme Sass API’si.
 
 - Bileşen renkleri, tipografisi ve durumları kütüphanenin açık tema API’sinden yönetilir.
-- `src/styles.css` uygulamanın yerleşimini ve iş alanına özel kart/takvim geometrisini tanımlar.
+- `src/styles.css` yalnızca yerleşimi ve haftalık takvim ile randevu kartlarının geometrisini tanımlar.
 - Kütüphanenin ürettiği iç sınıflara bağlanan seçiciler, `::ng-deep` ve `!important` kullanılmaz.
-- Takvim randevuları ve sürüklenen Kanban kartları semantik iş alanı kontrolleridir; sabit yüksekliği olan standart aksiyon butonuna zorlanmaz.
-- Formların isimleri, doğrulama alanları ve HTTP sözleşmeleri korunur. Backend katmanları değişmez.
+- Takvimdeki randevu kartı kendi başına bir düğmedir; standart aksiyon butonunun sabit yüksekliğine zorlanmaz.
 
 ## Kontrol
 
