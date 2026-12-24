@@ -14,12 +14,12 @@ public final class Input {
     JsonNode v = j.get(k);
     if (v != null && !v.isTextual()) throw new ApiException(
       400,
-      k + " metin olmalÄ±."
+      k + " metin olmalı."
     );
     String s = v == null ? "" : v.asText().trim();
     if ((required && s.isEmpty()) || s.length() > max) throw new ApiException(
       400,
-      k + " geÃ§ersiz."
+      k + " geçersiz."
     );
     return s;
   }
@@ -36,35 +36,25 @@ public final class Input {
       !v.canConvertToInt() ||
       v.asInt() < min ||
       v.asInt() > max
-    ) throw new ApiException(400, k + " geÃ§ersiz.");
+    ) throw new ApiException(400, k + " geçersiz.");
     return v.asInt();
   }
 
   public static UUID id(JsonNode j, String k) {
-    return uuid(text(j, k, 36, true));
-  }
-
-  public static UUID uuid(String s) {
     try {
-      return UUID.fromString(s);
-    } catch (Exception e) {
-      throw new ApiException(400, "GeÃ§ersiz kimlik.");
+      return UUID.fromString(text(j, k, 36, true));
+    } catch (IllegalArgumentException e) {
+      throw new ApiException(400, "Geçersiz kimlik.");
     }
   }
 
-  public static LocalDate date(JsonNode j, String k) {
-    try {
-      return LocalDate.parse(text(j, k, 10, true));
-    } catch (Exception e) {
-      throw new ApiException(400, "GeÃ§ersiz tarih.");
-    }
-  }
-
+  // Instant.parse accepts Z or a numeric offset and rejects a bare local time,
+  // so a client can never leave the zone to be guessed by the server.
   public static Instant instant(JsonNode j, String k) {
     try {
       return Instant.parse(text(j, k, 40, true));
-    } catch (Exception e) {
-      throw new ApiException(400, "Saat dilimi iÃ§eren tarih gerekli.");
+    } catch (DateTimeException e) {
+      throw new ApiException(400, "Saat dilimi içeren tarih gerekli.");
     }
   }
 
@@ -72,20 +62,22 @@ public final class Input {
     var s = text(j, k, 30, true);
     if (!List.of(allowed).contains(s)) throw new ApiException(
       400,
-      k + " geÃ§ersiz."
+      k + " geçersiz."
     );
     return s;
   }
 
   public static <T> T found(Optional<T> v) {
-    return v.orElseThrow(() -> new ApiException(404, "KayÄ±t bulunamadÄ±."));
+    return v.orElseThrow(() -> new ApiException(404, "Kayıt bulunamadı."));
   }
 
   public static String email(JsonNode j) {
     var s = text(j, "clientEmail", 200, false);
     if (
       !s.isEmpty() && !s.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-    ) throw new ApiException(400, "E-posta geÃ§ersiz.");
+    ) throw new ApiException(400, "E-posta geçersiz.");
     return s;
   }
+
+  private Input() {}
 }

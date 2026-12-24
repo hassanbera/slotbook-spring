@@ -25,32 +25,32 @@ public class ApiController {
   }
 
   @GetMapping("/employees")
-  public Object action0() {
+  public Object employees() {
     return Map.of("data", service.employees());
   }
 
   @PostMapping("/employees")
-  public Object action1(@RequestBody JsonNode j) {
+  public Object createEmployee(@RequestBody JsonNode j) {
     return Map.of("data", service.employee(j));
   }
 
   @GetMapping("/appointments")
-  public Object action2(@RequestParam String from, @RequestParam String to) {
+  public Object appointments(@RequestParam String from, @RequestParam String to) {
     return Map.of("data", service.appointments(from, to));
   }
 
   @PostMapping("/appointments")
-  public Object action3(@RequestBody JsonNode j) {
+  public Object createAppointment(@RequestBody JsonNode j) {
     return Map.of("data", service.create(j));
   }
 
   @PutMapping("/appointments/{id}")
-  public Object action4(@PathVariable UUID id, @RequestBody JsonNode j) {
+  public Object updateAppointment(@PathVariable UUID id, @RequestBody JsonNode j) {
     return Map.of("data", service.update(id, j));
   }
 
   @PatchMapping("/appointments/{id}/status")
-  public Object action5(@PathVariable UUID id, @RequestBody JsonNode j) {
+  public Object changeStatus(@PathVariable UUID id, @RequestBody JsonNode j) {
     return Map.of("data", service.status(id, j));
   }
 }

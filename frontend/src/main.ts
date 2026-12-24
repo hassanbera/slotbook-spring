@@ -96,12 +96,6 @@ class AppComponent {
   close() {
     this.panel.set("");
   }
-  money(c: number) {
-    return new Intl.NumberFormat("tr-TR", {
-      style: "currency",
-      currency: "TRY",
-    }).format(c / 100);
-  }
   date(d: string) {
     return new Date(d).toLocaleDateString("tr-TR", {
       day: "numeric",

@@ -8,6 +8,8 @@ import dev.bera.app.model.*;
 import dev.bera.app.repository.*;
 import java.time.*;
 import java.util.*;
+import java.util.stream.Stream;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +28,7 @@ public class DomainService {
   }
 
   public List<Employee> employees() {
-    return employees.findAll(org.springframework.data.domain.Sort.by("name"));
+    return employees.findAll(Sort.by("name"));
   }
 
   @Transactional
@@ -37,7 +39,7 @@ public class DomainService {
     e.color = text(j, "color", 20, true);
     if (!e.color.matches("#[a-fA-F0-9]{6}")) throw new ApiException(
       400,
-      "Renk geÃ§ersiz."
+      "Renk geçersiz."
     );
     return employees.save(e);
   }
@@ -47,12 +49,12 @@ public class DomainService {
     try {
       f = Instant.parse(from);
       t = Instant.parse(to);
-    } catch (Exception e) {
-      throw new ApiException(400, "GeÃ§ersiz tarih aralÄ±ÄŸÄ±.");
+    } catch (DateTimeException e) {
+      throw new ApiException(400, "Geçersiz tarih aralığı.");
     }
     if (
       !t.isAfter(f) || Duration.between(f, t).compareTo(Duration.ofDays(31)) > 0
-    ) throw new ApiException(400, "AralÄ±k 1â€“31 gÃ¼n olmalÄ±.");
+    ) throw new ApiException(400, "Aralık 1–31 gün olmalı.");
     return appointments.findByStartAtLessThanAndEndAtGreaterThanOrderByStartAt(
       t,
       f
@@ -62,6 +64,7 @@ public class DomainService {
   @Transactional
   public Appointment create(JsonNode j) {
     var a = new Appointment();
+    lockEmployees(id(j, "employeeId"));
     apply(a, j);
     return appointments.saveAndFlush(a);
   }
@@ -72,8 +75,9 @@ public class DomainService {
     checkVersion(a, j);
     if (!a.status.equals("SCHEDULED")) throw new ApiException(
       409,
-      "YalnÄ±zca planlanmÄ±ÅŸ randevu dÃ¼zenlenebilir."
+      "Yalnızca planlanmış randevu düzenlenebilir."
     );
+    lockEmployees(a.employeeId, id(j, "employeeId"));
     apply(a, j);
     a.version++;
     return appointments.saveAndFlush(a);
@@ -85,7 +89,7 @@ public class DomainService {
     checkVersion(a, j);
     if (!a.status.equals("SCHEDULED")) throw new ApiException(
       409,
-      "Randevu artÄ±k deÄŸiÅŸtirilemez."
+      "Randevu artık değiştirilemez."
     );
     a.status = choice(j, "status", "COMPLETED", "CANCELLED");
     a.version++;
@@ -95,7 +99,19 @@ public class DomainService {
   private void checkVersion(Appointment a, JsonNode j) {
     if (
       a.version != number(j, "version", 1, Integer.MAX_VALUE)
-    ) throw new ApiException(409, "KayÄ±t deÄŸiÅŸmiÅŸ; yeniden yÃ¼kleyin.");
+    ) throw new ApiException(409, "Kayıt değişmiş; yeniden yükleyin.");
+  }
+
+  // Writes that touch an employee's calendar queue on that employee's row, so
+  // the exclusion constraint is checked by one transaction at a time. Without
+  // it two overlapping writes wait on each other's uncommitted rows and
+  // PostgreSQL aborts one as a deadlock. Locking in id order keeps a swap of
+  // two employees (A to B while B to A) from deadlocking on these locks too.
+  private void lockEmployees(UUID... ids) {
+    Stream.of(ids)
+      .distinct()
+      .sorted()
+      .forEach(id -> found(employees.lock(id)));
   }
 
   private void apply(Appointment a, JsonNode j) {
@@ -104,12 +120,11 @@ public class DomainService {
     a.clientEmail = email(j);
     a.note = text(j, "note", 1500, false);
     a.employeeId = id(j, "employeeId");
-    found(employees.findById(a.employeeId));
     a.startAt = instant(j, "startAt");
     a.endAt = instant(j, "endAt");
     if (
       !a.endAt.isAfter(a.startAt) ||
       Duration.between(a.startAt, a.endAt).compareTo(Duration.ofHours(12)) > 0
-    ) throw new ApiException(400, "Randevu sÃ¼resi 0â€“12 saat olmalÄ±.");
+    ) throw new ApiException(400, "Randevu süresi 0–12 saat olmalı.");
   }
 }
