@@ -1,251 +1,86 @@
-<header class="product-header">
-  <a class="brand-link" href="/">SlotBook</a><span>Takım takvimi</span>
-</header>
-<main class="product-main">
-  <div class="page-heading">
-    <div>
-      <h1>Randevu takvimi</h1>
-      <p class="subtitle">
-        Görüşmelere yer aç. Ekibinin zamanını birlikte planla.
-      </p>
-    </div>
-    <button matButton="filled" class="primary" (click)="newAppointment()">
-      + Yeni randevu
-    </button>
-  </div>
+<ng-template #alert>
   @if (error()) {
     <div class="alert" role="alert">
-      {{ error()
-      }}<button
-        matButton="text"
+      <app-icon name="error" [size]="20" />
+      <span>{{ error() }}</span>
+      @if (!panel()) {
+        <button matButton="text" type="button" (click)="reload()">
+          Yeniden dene
+        </button>
+      }
+      <button
+        matIconButton
         type="button"
-        class="quiet"
-        (click)="error.set('')"
         aria-label="Hata bildirimini kapat"
+        title="Kapat"
+        (click)="error.set('')"
       >
-        ×
+        <app-icon name="close" />
       </button>
     </div>
+  }
+</ng-template>
+<header class="appbar">
+  <a class="brand" href="/"><app-icon name="calendar" [size]="20" />SlotBook</a>
+  <span class="appbar-zone">{{ zone }}</span>
+</header>
+<main class="workspace">
+  @if (!panel()) {
+    <ng-container [ngTemplateOutlet]="alert" />
   }
   @if (notice()) {
-    <div class="notice" role="status">{{ notice() }}</div>
+    <div class="notice" role="status">
+      <app-icon name="check" [size]="18" />{{ notice() }}
+    </div>
   }
-  <div class="metrics">
-    <mat-card class="metric">
-      <div class="metric-top">
-        Bu haftaki görüşme<span class="metric-icon">▦</span>
-      </div>
-      <strong>{{ appointments().length }}</strong
-      ><small>Haftanın tüm randevuları</small>
-    </mat-card>
-    <mat-card class="metric">
-      <div class="metric-top">Planlanan<span class="metric-icon">◷</span></div>
-      <strong>{{ scheduled() }}</strong
-      ><small>Takvimde ayrılmış zamanlar</small>
-    </mat-card>
-    <mat-card class="metric">
-      <div class="metric-top">Tamamlanan<span class="metric-icon">✓</span></div>
-      <strong>{{ completed() }}</strong
-      ><small>Gerçekleşen görüşmeler</small>
-    </mat-card>
-    <mat-card class="metric">
-      <div class="metric-top">Ekip<span class="metric-icon">♧</span></div>
-      <strong>{{ employees().length }}</strong
-      ><small>Randevu atanabilir çalışan</small>
-    </mat-card>
-  </div>
-  @if (panel() === "employee") {
-    <form class="panel form-panel" (ngSubmit)="saveEmployee()">
-      <div class="form-head">
-        <h2>Ekibe birini ekle</h2>
-        <button matButton="text" type="button" class="quiet" (click)="close()">
-          Kapat
-        </button>
-      </div>
-      <div class="form-grid">
-        <label
-          >Ad soyad<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="name"
-              [(ngModel)]="employee.name"
-              required
-              maxlength="80" /></mat-form-field></label
-        ><label
-          >Unvan<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="title"
-              [(ngModel)]="employee.title"
-              maxlength="80" /></mat-form-field></label
-        ><label
-          >Takvim rengi<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="color"
-              type="color"
-              [(ngModel)]="employee.color"
-              required /></mat-form-field
-        ></label>
-      </div>
-      <div class="form-actions">
-        <button matButton="filled" class="primary" [disabled]="busy()">
-          Çalışanı ekle
-        </button>
-      </div>
-    </form>
-  }
-  @if (panel() === "appointment") {
-    <form class="panel form-panel" (ngSubmit)="save()">
-      <div class="form-head">
-        <div>
-          <h2>{{ editing ? "Randevu ayrıntıları" : "Yeni randevu" }}</h2>
-          @if (editing) {
-            <span class="delivery-status">{{ editing.status }}</span>
-          }
-        </div>
-        <button matButton="text" type="button" class="quiet" (click)="close()">
-          Kapat
-        </button>
-      </div>
-      <div class="form-grid">
-        <label
-          >Görüşme başlığı<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="title"
-              [(ngModel)]="form.title"
-              maxlength="120"
-              required /></mat-form-field></label
-        ><label
-          >Müşteri<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="client"
-              [(ngModel)]="form.clientName"
-              maxlength="100"
-              required /></mat-form-field></label
-        ><label
-          >E-posta<mat-form-field appearance="outline"
-            ><input
-              matInput
-              type="email"
-              name="email"
-              [(ngModel)]="form.clientEmail"
-              maxlength="200" /></mat-form-field></label
-        ><label
-          >Çalışan<mat-form-field appearance="outline"
-            ><select
-              matNativeControl
-              name="employee"
-              [(ngModel)]="form.employeeId"
-              required
-            >
-              @for (e of employees(); track e.id) {
-                <option [value]="e.id">{{ e.name }}</option>
-              }
-            </select></mat-form-field
-          ></label
-        ><label
-          >Başlangıç<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="start"
-              type="datetime-local"
-              [(ngModel)]="form.startAt"
-              required /></mat-form-field></label
-        ><label
-          >Bitiş<mat-form-field appearance="outline"
-            ><input
-              matInput
-              name="end"
-              type="datetime-local"
-              [(ngModel)]="form.endAt"
-              required /></mat-form-field></label
-        ><label class="span3"
-          >Not<mat-form-field appearance="outline">
-            <textarea
-              matInput
-              name="note"
-              [(ngModel)]="form.note"
-              maxlength="1500"
-            ></textarea>
-          </mat-form-field>
-        </label>
-      </div>
-      @if (!editing || editing.status === "SCHEDULED") {
-        <div class="form-actions">
-          <button
-            matButton="filled"
-            class="primary"
-            [disabled]="busy() || !employees().length"
-          >
-            Kaydet
-          </button>
-          @if (editing) {
-            <button
-              matButton="text"
-              type="button"
-              class="secondary"
-              (click)="status('COMPLETED')"
-              [disabled]="busy()"
-            >
-              Tamamlandı</button
-            ><button
-              matButton="text"
-              type="button"
-              class="quiet danger"
-              (click)="status('CANCELLED')"
-              [disabled]="busy()"
-            >
-              İptal et
-            </button>
-          }
-        </div>
-      }
-    </form>
-  }
-  <section class="panel">
-    <div class="toolbar">
+  <div class="toolbar">
+    <div class="week-nav">
       <button
-        matButton="text"
-        class="quiet"
+        matIconButton
+        type="button"
         aria-label="Önceki hafta"
+        title="Önceki hafta"
         (click)="week(-1)"
       >
-        ‹</button
-      ><span class="period"
-        >{{ date(days()[0].toISOString()) }} –
-        {{ date(days()[6].toISOString()) }}</span
-      ><button
-        matButton="text"
-        class="quiet"
+        <app-icon name="chevron-left" />
+      </button>
+      <button
+        matIconButton
+        type="button"
         aria-label="Sonraki hafta"
+        title="Sonraki hafta"
         (click)="week(1)"
       >
-        ›</button
-      ><button matButton="text" class="secondary" (click)="today()">
-        Bugün</button
-      ><span class="spacer"></span
-      ><button
-        matButton="text"
-        class="secondary"
-        (click)="panel.set('employee')"
-      >
-        + Çalışan
+        <app-icon name="chevron-right" />
       </button>
+      <button matButton="outlined" type="button" (click)="today()">
+        Bugün
+      </button>
+      <h1>{{ weekLabel() }}</h1>
+      <span class="week-count">{{ summary() }}</span>
     </div>
-    <div class="toolbar">
-      <mat-form-field appearance="outline"
-        ><input
+    <div class="filters">
+      <mat-form-field
+        class="search"
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
+        <app-icon matIconPrefix class="field-icon" name="search" [size]="16" />
+        <input
           matInput
-          class="search"
-          aria-label="Randevu ara"
-          placeholder="Randevu veya müşteri ara…"
+          type="search"
+          aria-label="Randevularda ara"
+          placeholder="Randevu veya müşteri ara"
           [ngModel]="query()"
-          (ngModelChange)="query.set($event)" /></mat-form-field
-      ><mat-form-field appearance="outline"
-        ><select
+          (ngModelChange)="query.set($event)"
+        />
+      </mat-form-field>
+      <mat-form-field
+        class="filter-select"
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
+        <select
           matNativeControl
           aria-label="Çalışan filtresi"
           [ngModel]="employeeFilter()"
@@ -254,8 +89,16 @@
           <option value="">Tüm çalışanlar</option>
           @for (e of employees(); track e.id) {
             <option [value]="e.id">{{ e.name }}</option>
-          }</select
-        ><select
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field
+        class="filter-select"
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
+        <select
+          matNativeControl
           aria-label="Durum filtresi"
           [ngModel]="statusFilter()"
           (ngModelChange)="statusFilter.set($event)"
@@ -264,55 +107,632 @@
           <option value="SCHEDULED">Planlandı</option>
           <option value="COMPLETED">Tamamlandı</option>
           <option value="CANCELLED">İptal edildi</option>
-        </select></mat-form-field
+        </select>
+      </mat-form-field>
+      <button
+        matIconButton
+        type="button"
+        aria-label="Takvimi yenile"
+        title="Takvimi yenile"
+        [disabled]="busy()"
+        (click)="reload()"
       >
+        <app-icon name="refresh" [size]="16" />
+      </button>
     </div>
-    <div class="table-wrap">
-      <div class="week">
-        @for (day of days(); track day.toISOString()) {
-          <section class="week-day">
-            <div class="day-head" [class.today]="isToday(day)">
-              {{ dayName(day) }}<strong>{{ day.getDate() }}</strong>
-            </div>
-            @for (a of onDay(day); track a.id) {
-              <button
-                class="appointment"
-                [class.CANCELLED]="a.status === 'CANCELLED'"
-                [style.border-left-color]="color(a.employeeId)"
-                (click)="edit(a)"
-              >
-                <small>{{ time(a.startAt) }} – {{ time(a.endAt) }}</small
-                ><strong>{{ a.title }}</strong>
-                <div class="client">{{ a.clientName }}</div>
-                <div class="card-meta">
-                  {{ employeeName(a.employeeId)
-                  }}<span>{{
-                    a.status === "COMPLETED"
-                      ? "✓"
-                      : a.status === "CANCELLED"
-                        ? "×"
-                        : ""
-                  }}</span>
-                </div>
-              </button>
-            }
-            <button
-              matButton="text"
-              class="add-card"
-              [attr.aria-label]="date(day.toISOString()) + ' için randevu ekle'"
-              (click)="newAppointment(day)"
-            >
-              +
-            </button>
-          </section>
+    <button
+      matButton="filled"
+      type="button"
+      class="new-appointment"
+      [disabled]="!employees().length"
+      (click)="newAppointment()"
+    >
+      <span class="with-icon"
+        ><app-icon name="plus" [size]="16" />Yeni randevu</span
+      >
+    </button>
+  </div>
+  <div class="schedule">
+    <section class="calendar" aria-label="Haftalık takvim">
+      <div class="progress" role="status">
+        @if (busy()) {
+          <mat-progress-bar
+            mode="indeterminate"
+            aria-label="Takvim yükleniyor"
+          />
         }
       </div>
-    </div>
-    <div class="toolbar">
-      <span class="help"
-        >Saatler cihazının yerel saat diliminde gösterilir. Ayrıntılar için bir
-        görüşmeyi aç.</span
-      >
-    </div>
-  </section>
+      <div class="calendar-scroll">
+        <div class="week-head">
+          <div class="axis-head"></div>
+          @for (col of columns(); track col.day.getTime()) {
+            <button
+              type="button"
+              class="day-heading"
+              [class.is-today]="isToday(col.day)"
+              [class.is-selected]="isSelected(col.day)"
+              [attr.aria-pressed]="isSelected(col.day)"
+              [attr.aria-label]="
+                label(col.day, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })
+              "
+              (click)="selected.set(col.day)"
+            >
+              <span class="day-name">{{
+                label(col.day, { weekday: "short" })
+              }}</span>
+              <strong>{{ col.day.getDate() }}</strong>
+              <small>{{ col.count ? col.count + " randevu" : "Boş" }}</small>
+            </button>
+          }
+        </div>
+        @if (calendarNote(); as note) {
+          <p class="calendar-note">
+            {{ note.text }}
+            @if (note.run; as run) {
+              <button matButton="text" type="button" (click)="run()">
+                {{ note.action }}
+              </button>
+            }
+          </p>
+        }
+        <div
+          class="week-body"
+          [style.--hour.px]="hourHeight"
+          [style.height.px]="(hours().last - hours().first) * hourHeight"
+        >
+          <div class="time-axis">
+            @for (hour of hourLabels(); track hour) {
+              <span [style.top.px]="$index * hourHeight">{{ hour }}</span>
+            }
+          </div>
+          @for (col of columns(); track col.day.getTime()) {
+            <div
+              class="day-column"
+              [class.is-today]="isToday(col.day)"
+              [class.is-selected]="isSelected(col.day)"
+            >
+              @for (slot of slots(); track slot.clock) {
+                <button
+                  type="button"
+                  tabindex="-1"
+                  class="time-slot"
+                  [class.off-hours]="slot.off"
+                  [disabled]="!employees().length"
+                  [attr.aria-label]="
+                    label(col.day, { day: 'numeric', month: 'long' }) +
+                    ' ' +
+                    slot.clock +
+                    ' randevu ekle'
+                  "
+                  (click)="
+                    selected.set(col.day);
+                    newAppointment(col.day, slot.hour, slot.minute)
+                  "
+                ></button>
+              }
+              @if (isToday(col.day) && nowTop() !== null) {
+                <i class="now-line" [style.top.px]="nowTop()"></i>
+              }
+              @for (placed of col.events; track placed.event.id) {
+                @let a = placed.event;
+                @let minutes = length(a);
+                <button
+                  type="button"
+                  class="event"
+                  [class.status-completed]="a.status === 'COMPLETED'"
+                  [class.status-cancelled]="a.status === 'CANCELLED'"
+                  [class.is-short]="minutes < 45"
+                  [class.is-medium]="minutes >= 45 && minutes < 60"
+                  [class.is-narrow]="placed.total > 1"
+                  [style.--person]="color(a.employeeId)"
+                  [style.top.px]="top(a)"
+                  [style.height.px]="height(a)"
+                  [style.left]="
+                    'calc(' + (placed.lane / placed.total) * 100 + '% + 2px)'
+                  "
+                  [style.width]="'calc(' + 100 / placed.total + '% - 4px)'"
+                  [title]="describe(a)"
+                  (click)="open(a)"
+                >
+                  <strong>{{ a.title }}</strong>
+                  <span class="event-time"
+                    >{{
+                      minutes < 45 || placed.total > 1
+                        ? time(a.startAt)
+                        : time(a.startAt) + "–" + time(a.endAt)
+                    }}
+                    @if (a.status === "COMPLETED") {
+                      <app-icon name="check" [size]="12" />
+                    }
+                  </span>
+                  @if (minutes >= 60) {
+                    <span class="event-client">{{ a.clientName }}</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+    <aside class="side">
+      <section aria-labelledby="agenda-title">
+        <div class="side-heading">
+          <h2 id="agenda-title">
+            {{
+              label(selected(), {
+                day: "numeric",
+                month: "long",
+                weekday: "long",
+              })
+            }}
+          </h2>
+          <span>{{ dailyActive() }} randevu</span>
+        </div>
+        @if (!daily().length) {
+          <p class="side-empty">
+            @if (busy()) {
+              Yükleniyor…
+            } @else {
+              Bu gün için randevu yok.
+              <button
+                matButton="text"
+                type="button"
+                [disabled]="!employees().length"
+                (click)="newAppointment()"
+              >
+                Randevu ekle
+              </button>
+            }
+          </p>
+        } @else {
+          <ul class="agenda">
+            @for (a of daily(); track a.id) {
+              <li>
+                <button
+                  type="button"
+                  class="agenda-item"
+                  [class.status-cancelled]="a.status === 'CANCELLED'"
+                  (click)="open(a)"
+                >
+                  <span class="agenda-time">
+                    <b>{{ time(a.startAt) }}</b>
+                    {{ time(a.endAt) }}
+                  </span>
+                  <span class="agenda-body">
+                    <strong>
+                      <i
+                        class="swatch"
+                        [style.--person]="color(a.employeeId)"
+                      ></i>
+                      {{ a.title }}
+                    </strong>
+                    <span
+                      >{{ a.clientName }} ·
+                      {{ employeeName(a.employeeId) }}</span
+                    >
+                    @if (a.status !== "SCHEDULED") {
+                      <span
+                        class="badge"
+                        [class]="'badge-' + a.status.toLowerCase()"
+                        >{{ statusLabels[a.status] }}</span
+                      >
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+      <section aria-labelledby="team-title">
+        <div class="side-heading">
+          <h2 id="team-title">Ekip</h2>
+          <button
+            matIconButton
+            type="button"
+            aria-label="Çalışan ekle"
+            title="Çalışan ekle"
+            (click)="newEmployee()"
+          >
+            <app-icon name="plus" />
+          </button>
+        </div>
+        @if (employees().length) {
+          <ul class="team">
+            @for (e of employees(); track e.id) {
+              <li>
+                <button
+                  type="button"
+                  class="team-member"
+                  [attr.aria-pressed]="employeeFilter() === e.id"
+                  [title]="
+                    employeeFilter() === e.id
+                      ? 'Süzgeci kaldır'
+                      : 'Yalnız bu çalışanı göster'
+                  "
+                  (click)="
+                    employeeFilter.set(employeeFilter() === e.id ? '' : e.id)
+                  "
+                >
+                  <i class="swatch" [style.--person]="e.color"></i>
+                  <span>
+                    <strong>{{ e.name }}</strong>
+                    {{ e.title }}
+                  </span>
+                  @if (employeeFilter() === e.id) {
+                    <app-icon name="check" [size]="16" />
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="side-empty">
+            {{ busy() ? "Yükleniyor…" : "Henüz çalışan yok." }}
+          </p>
+        }
+      </section>
+      <p class="side-help">
+        Boş bir saate tıklayarak randevu eklenir. Aynı çalışana kesişen iki
+        randevu verilemez.
+      </p>
+    </aside>
+  </div>
 </main>
+@if (panel() === "appointment") {
+  <dialog
+    modal
+    #dialog
+    class="modal"
+    aria-labelledby="appointment-title"
+    (cancel)="$event.preventDefault(); close()"
+    (click)="backdrop($event, dialog)"
+  >
+    <header class="modal-head">
+      <h2 id="appointment-title">
+        {{ editing ? "Randevuyu düzenle" : "Yeni randevu" }}
+      </h2>
+      <button
+        matIconButton
+        type="button"
+        aria-label="Kapat"
+        title="Kapat"
+        (click)="close()"
+      >
+        <app-icon name="close" />
+      </button>
+    </header>
+    <div class="modal-body">
+      <ng-container [ngTemplateOutlet]="alert" />
+      <form ngNativeValidate (ngSubmit)="save()">
+        <label
+          >Görüşme başlığı
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <input
+              matInput
+              name="title"
+              [(ngModel)]="form.title"
+              maxlength="120"
+              placeholder="Örn. Proje keşif görüşmesi"
+              required
+              autofocus
+            />
+          </mat-form-field>
+        </label>
+        <div class="form-grid">
+          <label
+            >Müşteri adı
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input
+                matInput
+                name="client"
+                [(ngModel)]="form.clientName"
+                maxlength="100"
+                required
+              />
+            </mat-form-field>
+          </label>
+          <label
+            >E-posta (isteğe bağlı)
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input
+                matInput
+                type="email"
+                name="email"
+                [(ngModel)]="form.clientEmail"
+                maxlength="200"
+              />
+            </mat-form-field>
+          </label>
+        </div>
+        <label
+          >Çalışan
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <select
+              matNativeControl
+              name="employee"
+              [(ngModel)]="form.employeeId"
+              required
+            >
+              @for (e of employees(); track e.id) {
+                <option [value]="e.id">{{ e.name }} · {{ e.title }}</option>
+              }
+            </select>
+          </mat-form-field>
+        </label>
+        <div class="form-grid">
+          <label
+            >Başlangıç
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input
+                matInput
+                name="start"
+                type="datetime-local"
+                [(ngModel)]="form.startAt"
+                required
+              />
+            </mat-form-field>
+          </label>
+          <label
+            >Bitiş
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input
+                matInput
+                name="end"
+                type="datetime-local"
+                [(ngModel)]="form.endAt"
+                required
+              />
+            </mat-form-field>
+          </label>
+        </div>
+        @if (clash(); as busySlot) {
+          <p class="slot-clash" role="alert">
+            <app-icon name="warning" [size]="16" />
+            <span>
+              <strong
+                >{{ employeeName(busySlot.employeeId) }}
+                {{ time(busySlot.startAt) }}–{{ time(busySlot.endAt) }} arasında
+                dolu:</strong
+              >
+              {{ busySlot.title }} ({{ busySlot.clientName }}). Başka bir saat
+              ya da çalışan seç.
+            </span>
+          </p>
+        } @else {
+          <p class="form-help">
+            Saatler cihazının saat dilimiyle gösterilir. Bir randevu en çok 12
+            saat sürebilir.
+          </p>
+        }
+        <label
+          >Not
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <textarea
+              matInput
+              name="note"
+              rows="3"
+              [(ngModel)]="form.note"
+              maxlength="1500"
+              placeholder="Görüşme öncesi hatırlanacaklar"
+            ></textarea>
+          </mat-form-field>
+        </label>
+        <div class="form-actions">
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy()"
+            (click)="close()"
+          >
+            Vazgeç
+          </button>
+          <button matButton="filled" [disabled]="busy() || !employees().length">
+            {{
+              busy()
+                ? "Kaydediliyor…"
+                : editing
+                  ? "Değişiklikleri kaydet"
+                  : "Randevuyu oluştur"
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+}
+@if (panel() === "detail" && detail; as a) {
+  <dialog
+    modal
+    #dialog
+    class="modal modal-small"
+    aria-labelledby="detail-title"
+    (cancel)="$event.preventDefault(); close()"
+    (click)="backdrop($event, dialog)"
+  >
+    <header class="modal-head">
+      <h2 id="detail-title">Randevu ayrıntıları</h2>
+      <button
+        matIconButton
+        type="button"
+        aria-label="Kapat"
+        title="Kapat"
+        (click)="close()"
+      >
+        <app-icon name="close" />
+      </button>
+    </header>
+    <div class="modal-body">
+      <ng-container [ngTemplateOutlet]="alert" />
+      <div class="detail-head">
+        <span class="badge" [class]="'badge-' + a.status.toLowerCase()">{{
+          statusLabels[a.status]
+        }}</span>
+        <h3>{{ a.title }}</h3>
+        <p>{{ a.clientName }}</p>
+      </div>
+      <dl class="detail-facts">
+        <div>
+          <dt aria-label="Zaman"><app-icon name="calendar" [size]="16" /></dt>
+          <dd>
+            {{
+              label(startOfDay(a.startAt), {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })
+            }}
+            <small
+              >{{ time(a.startAt) }}–{{ time(a.endAt) }} · cihaz saati</small
+            >
+          </dd>
+        </div>
+        <div>
+          <dt aria-label="Çalışan"><app-icon name="users" [size]="16" /></dt>
+          <dd>
+            <span class="detail-person">
+              <i class="swatch" [style.--person]="color(a.employeeId)"></i>
+              {{ employeeName(a.employeeId) }}
+            </span>
+            <small>{{ employeeOf(a.employeeId)?.title }}</small>
+          </dd>
+        </div>
+        @if (a.clientEmail) {
+          <div>
+            <dt aria-label="E-posta"><app-icon name="mail" [size]="16" /></dt>
+            <dd>{{ a.clientEmail }}</dd>
+          </div>
+        }
+        @if (a.note) {
+          <div>
+            <dt aria-label="Not"><app-icon name="note" [size]="16" /></dt>
+            <dd class="detail-note">{{ a.note }}</dd>
+          </div>
+        }
+      </dl>
+      @if (a.status === "SCHEDULED") {
+        <div class="detail-actions">
+          <button
+            matButton="text"
+            type="button"
+            class="danger"
+            [disabled]="busy()"
+            (click)="status('CANCELLED')"
+          >
+            İptal et
+          </button>
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy()"
+            (click)="edit(a)"
+          >
+            Düzenle
+          </button>
+          <button
+            matButton="filled"
+            type="button"
+            [disabled]="busy()"
+            (click)="status('COMPLETED')"
+          >
+            <span class="with-icon"
+              ><app-icon name="check" [size]="16" />Tamamlandı</span
+            >
+          </button>
+        </div>
+      } @else {
+        <p class="form-help">
+          Bu randevu kapatıldı ve düzenlenemez. Yeni görüşme için yeni randevu
+          oluştur.
+        </p>
+      }
+    </div>
+  </dialog>
+}
+@if (panel() === "employee") {
+  <dialog
+    modal
+    #dialog
+    class="modal modal-small"
+    aria-labelledby="employee-title"
+    (cancel)="$event.preventDefault(); close()"
+    (click)="backdrop($event, dialog)"
+  >
+    <header class="modal-head">
+      <h2 id="employee-title">Çalışan ekle</h2>
+      <button
+        matIconButton
+        type="button"
+        aria-label="Kapat"
+        title="Kapat"
+        (click)="close()"
+      >
+        <app-icon name="close" />
+      </button>
+    </header>
+    <div class="modal-body">
+      <ng-container [ngTemplateOutlet]="alert" />
+      <form ngNativeValidate (ngSubmit)="saveEmployee()">
+        <label
+          >Ad soyad
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <input
+              matInput
+              name="name"
+              [(ngModel)]="employee.name"
+              required
+              maxlength="80"
+              autofocus
+            />
+          </mat-form-field>
+        </label>
+        <label
+          >Uzmanlık / unvan
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <input
+              matInput
+              name="title"
+              [(ngModel)]="employee.title"
+              maxlength="80"
+              placeholder="Örn. Ürün danışmanı"
+            />
+          </mat-form-field>
+        </label>
+        <label
+          >Takvim rengi
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <select
+              matNativeControl
+              name="color"
+              [(ngModel)]="employee.color"
+              required
+            >
+              @for (c of palette; track c.value) {
+                <option [value]="c.value">{{ c.label }}</option>
+              }
+            </select>
+          </mat-form-field>
+        </label>
+        <div class="form-actions">
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy()"
+            (click)="close()"
+          >
+            Vazgeç
+          </button>
+          <button matButton="filled" [disabled]="busy()">
+            {{ busy() ? "Kaydediliyor…" : "Çalışanı ekle" }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+}
