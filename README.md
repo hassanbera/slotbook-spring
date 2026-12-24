@@ -10,7 +10,7 @@ Zamanına yer aç. Ekibin için haftalık randevu takvimi.
 
 ## Arayüz
 
-**Angular Material** · Mavi ve gri tonlar, üst gezinme ve geniş haftalık takvim. Tema sınırları ve doğrulama notları: [Arayüz sistemi](docs/ui.md).
+**Angular Material** · Mavi ve gri tonlar; tek satırlık araç çubuğu, ilk ekranı dolduran haftalık saat ızgarası ve kartsız kenar paneli. Tema sınırları ve doğrulama notları: [Arayüz sistemi](docs/ui.md).
 
 ## Özellikler
 
